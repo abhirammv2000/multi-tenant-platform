@@ -140,8 +140,13 @@ kubectl apply -k k8s/proxy/overlays/local   # minikube: run `minikube image load
 The pods need the `reverse-proxy-secret` (key `cookie-secret`) in the `platform` namespace, made
 the same way as in the Node steps under "Reverse proxy and webhook testing".
 
-`k8s/loadtest/` has a k6 job that runs inside the cluster. The manifests render with
-`kubectl kustomize`. I have not recorded a cluster run of the Go proxy, or load test results.
+`k8s/loadtest/` has a k6 job that runs inside the cluster and checks every response for
+status 200 and for coming from the same pod as that user's first request. On minikube, at a
+fixed 200 requests a second, the Go proxy answered in 0.54 ms at the median and 3.0 ms at p99,
+against 2.04 ms and 29.5 ms for the Node proxy, with no request moved to another pod by
+either. That is the median of the undisturbed runs out of 8 per proxy, on a 2 CPU VM where
+half the runs of both stalled. [k8s/loadtest/RESULTS.md](k8s/loadtest/RESULTS.md) has every
+run, the method, and what the first attempts got wrong.
 
 ## Not done
 
@@ -150,10 +155,9 @@ the same way as in the Node steps under "Reverse proxy and webhook testing".
 - `scripts/demo_end_to_end.sh` scripts the whole two tenant flow, but I haven't run it start
   to finish on a fresh cluster. Everything in it was run by hand. Treat a first run as a
   test and read its PASS/FAIL lines.
-- The reverse proxy that was checked on a cluster is the Node one in `k8s/proxy/`. It reads
-  `Endpoints` on every request and verifies cookies with a plain string compare. A Go
-  replacement is in `proxy/` (see above). It has unit tests, but I have not recorded a run of
-  it in a cluster.
+- The Go proxy has been run and load tested on minikube only, not on EKS. The Node proxy in
+  `k8s/proxy/` is the one that was checked on EKS. It reads `Endpoints` on every request and
+  verifies cookies with a plain string compare.
 
 ## Local development
 
